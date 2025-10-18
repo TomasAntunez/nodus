@@ -1,0 +1,113 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id        String        @id @default(cuid())
+  name      String
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+  riskScore Int?          @map("risk_score")
+  status    ProjectStatus @default(DRAFT)
+
+  // Relaciones
+  inputs   ProjectInput?
+  reports  Report[]
+  messages Message[]
+
+  @@map("projects")
+}
+
+model ProjectInput {
+  id             String        @id @default(cuid())
+  projectId      String        @unique @map("project_id")
+  locality       String
+  businessModel  BusinessModel @map("business_model")
+  priceRange     PriceRange    @map("price_range")
+  initialBudget  Int           @map("initial_budget")
+  capacity       Int
+  cuisineType    String?       @map("cuisine_type")
+  targetAudience String?       @map("target_audience")
+  additionalInfo String?       @map("additional_info")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  // Relaciones
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_inputs")
+}
+
+model Report {
+  id                  String   @id @default(cuid())
+  projectId           String   @map("project_id")
+  executiveSummary    String   @map("executive_summary")
+  localityContext     Json     @map("locality_context")
+  competitionAnalysis Json     @map("competition_analysis")
+  demandAnalysis      Json     @map("demand_analysis")
+  costAnalysis        Json     @map("cost_analysis")
+  riskFactors         Json     @map("risk_factors")
+  assumptions         Json
+  overallScore        Int      @map("overall_score")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  // Relaciones
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
+
+model Message {
+  id        String      @id @default(cuid())
+  projectId String      @map("project_id")
+  role      MessageRole
+  content   String
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  // Relaciones
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+// Enums
+enum ProjectStatus {
+  DRAFT
+  ANALYZING
+  COMPLETED
+
+  @@map("project_status")
+}
+
+enum BusinessModel {
+  RESTAURANTE
+  CAFETERIA
+  BAR
+  FOOD_TRUCK
+  COMIDA_RAPIDA
+
+  @@map("business_model")
+}
+
+enum PriceRange {
+  ECONOMICO
+  MEDIO
+  PREMIUM
+
+  @@map("price_range")
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+
+  @@map("message_role")
+}
